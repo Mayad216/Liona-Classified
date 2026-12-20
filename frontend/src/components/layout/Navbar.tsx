@@ -24,6 +24,8 @@ import {
   Languages,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { openAccommodationOs } from "@/lib/accommodationOs";
+import { AccommodationOsNavButton } from "@/components/layout/AccommodationOsNavButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -278,47 +280,9 @@ export function Navbar() {
           </div>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
-          {navBeforeJobs.map((item) => (
-            <NavItemLink
-              key={item.to}
-              item={item}
-              pathname={location.pathname}
-              className={(active) =>
-                cn(
-                  "inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors xl:px-3",
-                  active
-                    ? "bg-brand-50 text-brand-700"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                )
-              }
-            />
-          ))}
-          <JobsNavDropdown
-            pathname={location.pathname}
-            open={jobsMenuOpen}
-            onToggle={() => setJobsMenuOpen((open) => !open)}
-            onClose={() => setJobsMenuOpen(false)}
-            menuRef={jobsMenuRef}
-          />
-          {navAfterJobs.map((item) => (
-            <NavItemLink
-              key={item.to}
-              item={item}
-              pathname={location.pathname}
-              className={(active) =>
-                cn(
-                  "inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors xl:px-3",
-                  active
-                    ? "bg-brand-50 text-brand-700"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                )
-              }
-            />
-          ))}
-        </nav>
-
         <div className="flex items-center gap-0.5 sm:gap-1.5">
+          <AccommodationOsNavButton compact className="sm:hidden" />
+          <AccommodationOsNavButton className="hidden sm:inline-flex" />
           <Link
             to="/messages"
             aria-label="Messages"
@@ -358,6 +322,16 @@ export function Navbar() {
                   >
                     <LayoutDashboard className="h-4 w-4" /> Dashboard
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      void openAccommodationOs();
+                    }}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    <Building2 className="h-4 w-4" /> Accommodation OS
+                  </button>
                   {isAdmin && (
                     <Link
                       to="/admin"
@@ -404,6 +378,48 @@ export function Navbar() {
           </button>
         </div>
       </div>
+
+      <nav className="hidden border-t border-slate-200/60 lg:block">
+        <div className="container flex flex-wrap items-center justify-center gap-0.5 py-1.5 xl:gap-1">
+          {navBeforeJobs.map((item) => (
+            <NavItemLink
+              key={item.to}
+              item={item}
+              pathname={location.pathname}
+              className={(active) =>
+                cn(
+                  "inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors xl:px-3",
+                  active
+                    ? "bg-brand-50 text-brand-700"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                )
+              }
+            />
+          ))}
+          <JobsNavDropdown
+            pathname={location.pathname}
+            open={jobsMenuOpen}
+            onToggle={() => setJobsMenuOpen((open) => !open)}
+            onClose={() => setJobsMenuOpen(false)}
+            menuRef={jobsMenuRef}
+          />
+          {navAfterJobs.map((item) => (
+            <NavItemLink
+              key={item.to}
+              item={item}
+              pathname={location.pathname}
+              className={(active) =>
+                cn(
+                  "inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors xl:px-3",
+                  active
+                    ? "bg-brand-50 text-brand-700"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                )
+              }
+            />
+          ))}
+        </div>
+      </nav>
 
       {mobileOpen && (
         <div className="border-t border-slate-200/70 bg-white lg:hidden">
@@ -480,6 +496,10 @@ export function Navbar() {
                 }
               />
             ))}
+            <AccommodationOsNavButton
+              className="mt-1 w-full"
+              onOpened={() => setMobileOpen(false)}
+            />
             <div className="my-2 border-t border-slate-100" />
             {secondaryLinks.map(({ to, label, icon: Icon }) => (
               <NavLink

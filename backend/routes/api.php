@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Copilot\CopilotDashboardController;
 use App\Http\Controllers\Api\Copilot\CopilotJobController;
 use App\Http\Controllers\Api\Copilot\CopilotRegionController;
 use App\Http\Controllers\Api\Copilot\JobSeekerProfileController;
+use App\Http\Controllers\Api\AccommodationOsHandoffController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BusinessProfileController;
 use App\Http\Controllers\Api\EmiratesIdVerificationController;
@@ -46,6 +47,11 @@ Route::prefix('v1')->group(function () {
     // ------------------- Public -------------------
     Route::post('auth/register', [AuthController::class, 'register']);
     Route::post('auth/login', [AuthController::class, 'login']);
+
+    Route::post('accommodation-os/consume', [AccommodationOsHandoffController::class, 'consume'])
+        ->middleware('throttle:20,1');
+    Route::post('accommodation-os/verify', [AccommodationOsHandoffController::class, 'verify'])
+        ->middleware('throttle:10,1');
 
     Route::get('listings', [ListingController::class, 'index']);
     Route::get('listings/{listing}', [ListingController::class, 'show']);
@@ -96,6 +102,8 @@ Route::prefix('v1')->group(function () {
 
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+        Route::post('accommodation-os/handoff', [AccommodationOsHandoffController::class, 'start'])
+            ->middleware('throttle:10,1');
 
         // Listings
         Route::post('listings', [ListingController::class, 'store']);

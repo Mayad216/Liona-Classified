@@ -22,6 +22,7 @@ import {
   Smartphone,
   Truck,
   FileText,
+  Building2,
 } from "lucide-react";
 import { listApplications } from "@/lib/resume/plan";
 import { useResumePlan } from "@/lib/resume/useResumePlan";
@@ -32,6 +33,7 @@ import { Input } from "@/components/ui/Input";
 import { DashboardLayout, Panel } from "@/components/dashboard/DashboardLayout";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { useAuth } from "@/lib/auth";
+import { canOpenAccommodationOs, openAccommodationOs } from "@/lib/accommodationOs";
 import { useDashboardStore } from "@/lib/dashboardStore";
 import { formatPrice, relativeTime } from "@/lib/utils";
 import { mockListings } from "@/data/mock";
@@ -94,6 +96,8 @@ export function Dashboard() {
     setDiscoverable,
   } = useMatchProfile();
   const unread = myThreads.filter((t) => t.unread).length;
+  const [openingOs, setOpeningOs] = useState(false);
+  const showAccommodationOs = canOpenAccommodationOs(user?.role, myListings.length);
 
   const stats = useMemo(() => {
     const active = myListings.filter((l) => l.status === "active").length;
@@ -176,6 +180,32 @@ export function Dashboard() {
               icon={TrendingUp}
             />
           </div>
+
+          {showAccommodationOs && (
+            <Panel title="Sharing accommodation">
+              <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    Manage rooms, tenants, and rent in Accommodation OS
+                  </p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Open the operations system with this UAE Classifieds account.
+                  </p>
+                </div>
+                <Button
+                  size="md"
+                  disabled={openingOs}
+                  onClick={() => {
+                    setOpeningOs(true);
+                    void openAccommodationOs().finally(() => setOpeningOs(false));
+                  }}
+                >
+                  <Building2 className="h-4 w-4" />
+                  {openingOs ? "Opening…" : "Open Accommodation OS"}
+                </Button>
+              </div>
+            </Panel>
+          )}
 
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
             <Panel

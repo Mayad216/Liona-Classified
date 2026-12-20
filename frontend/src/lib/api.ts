@@ -83,6 +83,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  accommodationOsHandoff: (token: string) =>
+    request<{ redirect_url: string }>("/accommodation-os/handoff", {
+      method: "POST",
+      token,
+    }),
+
   // ---------- Listings ----------
   listings: (params?: Record<string, string | number | undefined>) => {
     const query = params
