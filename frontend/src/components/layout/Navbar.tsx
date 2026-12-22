@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -226,6 +227,9 @@ export function Navbar() {
   const [mobileJobsOpen, setMobileJobsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const jobsMenuRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const mobilePanelRef = useRef<HTMLNavElement>(null);
+  const touchYRef = useRef(0);
   const location = useLocation();
 
   useEffect(() => {
@@ -243,6 +247,74 @@ export function Navbar() {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (!mobileOpen) return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const prev = {
+      htmlOverflow: html.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverflow: body.style.overflow,
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyWidth: body.style.width,
+    };
+
+    // iOS ignores overflow:hidden on body. Pin the page instead.
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+
+    const onTouchStart = (event: TouchEvent) => {
+      touchYRef.current = event.touches[0]?.clientY ?? 0;
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      const panel = mobilePanelRef.current;
+      const currentY = event.touches[0]?.clientY ?? 0;
+      const deltaY = touchYRef.current - currentY;
+      touchYRef.current = currentY;
+
+      if (panel && event.target instanceof Node && panel.contains(event.target)) {
+        const atTop = panel.scrollTop <= 0;
+        const atBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1;
+        const scrollingUp = deltaY < 0;
+        const scrollingDown = deltaY > 0;
+        if ((scrollingDown && !atBottom) || (scrollingUp && !atTop)) {
+          return;
+        }
+      }
+
+      event.preventDefault();
+    };
+
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
+
+    return () => {
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchmove", onTouchMove);
+      html.style.overflow = prev.htmlOverflow;
+      html.style.overscrollBehavior = prev.htmlOverscroll;
+      body.style.overflow = prev.bodyOverflow;
+      body.style.position = prev.bodyPosition;
+      body.style.top = prev.bodyTop;
+      body.style.left = prev.bodyLeft;
+      body.style.right = prev.bodyRight;
+      body.style.width = prev.bodyWidth;
+      window.scrollTo(0, scrollY);
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
@@ -257,8 +329,9 @@ export function Navbar() {
 
   return (
     <header
+      ref={headerRef}
       className={cn(
-        "sticky top-0 z-40 w-full transition-all duration-300 safe-top",
+        "sticky top-0 z-[70] w-full transition-all duration-300 safe-top",
         scrolled
           ? "border-b border-slate-200/70 bg-white/85 backdrop-blur-xl"
           : "bg-transparent"
@@ -372,6 +445,7 @@ export function Navbar() {
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Toggle menu"
+            aria-expanded={mobileOpen}
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -421,9 +495,23 @@ export function Navbar() {
         </div>
       </nav>
 
-      {mobileOpen && (
-        <div className="border-t border-slate-200/70 bg-white lg:hidden">
-          <nav className="container flex flex-col gap-1 py-4">
+      {mobileOpen &&
+        createPortal(
+        <div
+          className="fixed inset-0 z-[60] bg-white lg:hidden"
+          style={{
+            top: headerRef.current
+              ? `${headerRef.current.getBoundingClientRect().bottom}px`
+              : "calc(4rem + env(safe-area-inset-top, 0px))",
+            touchAction: "none",
+          }}
+        >
+          <nav
+            ref={mobilePanelRef}
+            className="h-full min-h-0 overflow-y-auto overscroll-contain"
+            style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
+          >
+            <div className="container flex flex-col gap-1 py-4 safe-bottom">
             {navBeforeJobs.map((item) => (
               <NavItemLink
                 key={item.to}
@@ -559,8 +647,10 @@ export function Navbar() {
                 </Link>
               </div>
             )}
+            </div>
           </nav>
-        </div>
+        </div>,
+        document.body
       )}
     </header>
   );
